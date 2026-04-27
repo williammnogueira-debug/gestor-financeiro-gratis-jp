@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão Financeira - JP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .animate-fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="p-4 pb-12">
+
+    <div class="max-w-md mx-auto">
+        <header class="mb-6 mt-4 flex justify-between items-center">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-800">Minhas Finanças</h1>
+                <p class="text-gray-500 text-sm">Controle de Gastos (Yen ¥)</p>
+            </div>
+            <div class="text-indigo-600 bg-indigo-50 p-3 rounded-full">
+                <i class="fas fa-wallet fa-lg"></i>
+            </div>
+        </header>
+
+        <div class="bg-indigo-600 rounded-2xl p-4 mb-6 shadow-lg text-white">
+            <h3 class="font-bold text-lg mb-1 italic text-center">Apoie este Projeto 🚀</h3>
+            <p class="text-xs text-center mb-3 opacity-90">Contribua com apenas ¥500 para mantermos as atualizações constantes!</p>
+            
+            <a href="https://wa.me/message/MID4J6UM3W42B1" target="_blank" class="w-full bg-white text-indigo-600 font-bold py-3 px-4 rounded-xl text-sm transition hover:bg-gray-100 flex items-center justify-center gap-2 shadow-md active:scale-95">
+                <i class="fab fa-whatsapp text-green-500 text-xl"></i>
+                <span>APOIAR PROJETO (¥500)</span>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 gap-4 mb-6">
+            <div class="glass-card p-6 rounded-3xl shadow-sm border border-gray-100 text-center">
+                <p class="text-gray-500 text-sm font-medium">Saldo Atual</p>
+                <h2 id="balance" class="text-4xl font-bold text-gray-800 mt-1">¥ 0</h2>
+            </div>
+            
+            <div class="flex gap-4">
+                <div class="glass-card p-4 rounded-3xl shadow-sm border border-gray-100 flex-1 text-center">
+                    <p class="text-green-500 text-[10px] font-bold uppercase tracking-wider">Entradas</p>
+                    <h3 id="money-plus" class="text-lg font-bold text-gray-700">¥ 0</h3>
+                </div>
+                <div class="glass-card p-4 rounded-3xl shadow-sm border border-gray-100 flex-1 text-center">
+                    <p class="text-red-500 text-[10px] font-bold uppercase tracking-wider">Saídas</p>
+                    <h3 id="money-minus" class="text-lg font-bold text-gray-700">¥ 0</h3>
+                </div>
+            </div>
+        </div>
+
+        <div class="glass-card p-6 rounded-3xl shadow-sm mb-8 border border-gray-100">
+            <h3 class="font-bold text-gray-700 mb-4 flex items-center gap-2">
+                <i class="fas fa-plus-circle text-indigo-500"></i> Nova Transação
+            </h3>
+            <form id="form">
+                <div class="mb-4">
+                    <input type="text" id="text" placeholder="Descrição (ex: Aluguel)" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+                <div class="mb-4">
+                    <input type="number" id="amount" placeholder="Valor (ex: 1000 ou -1000)" class="w-full p-4 bg-gray-50 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <p class="text-[10px] text-gray-400 mt-2 px-1">💡 Use o sinal de menos (-) para registrar gastos.</p>
+                </div>
+                <button class="w-full bg-gray-900 text-white font-bold py-4 rounded-xl hover:bg-black transition shadow-md active:scale-95">
+                    Adicionar Transação
+                </button>
+            </form>
+        </div>
+
+        <div class="mb-4 flex justify-between items-center">
+            <h3 class="font-bold text-gray-700">Histórico</h3>
+            <button onclick="clearAll()" class="text-xs text-gray-400 hover:text-red-500 transition">Limpar Tudo</button>
+        </div>
+        <ul id="transactions" class="space-y-3 pb-10">
+            </ul>
+    </div>
+
+    <script>
+        const balance = document.getElementById('balance');
+        const money_plus = document.getElementById('money-plus');
+        const money_minus = document.getElementById('money-minus');
+        const list = document.getElementById('transactions');
+        const form = document.getElementById('form');
+        const text = document.getElementById('text');
+        const amount = document.getElementById('amount');
+
+        const localStorageTransactions = JSON.parse(localStorage.getItem('transactions'));
+        let transactions = localStorage.getItem('transactions') !== null ? localStorageTransactions : [];
+
+        function addTransaction(e) {
+            e.preventDefault();
+            if (text.value.trim() === '' || amount.value.trim() === '') {
+                alert('Preencha a descrição e o valor.');
+                return;
+            }
+            const transaction = { id: generateID(), text: text.value, amount: +amount.value };
+            transactions.push(transaction);
+            addTransactionDOM(transaction);
+            updateValues();
+            updateLocalStorage();
+            text.value = '';
+            amount.value = '';
+        }
+
+        function generateID() { return Math.floor(Math.random() * 100000000); }
+
+        function addTransactionDOM(transaction) {
+            const sign = transaction.amount < 0 ? '-' : '+';
+            const item = document.createElement('li');
+            const colorClass = transaction.amount < 0 ? 'text-red-500' : 'text-green-500';
+            const bgColorClass = transaction.amount < 0 ? 'border-red-200' : 'border-green-200';
+
+            item.className = `flex justify-between items-center glass-card p-4 rounded-2xl border-l-4 ${bgColorClass} shadow-sm animate-fade-in`;
+            item.innerHTML = `
+                <div class="flex flex-col">
+                    <span class="text-sm font-semibold text-gray-700">${transaction.text}</span>
+                    <span class="text-[10px] text-gray-400 font-medium uppercase">${new Date().toLocaleDateString('ja-JP')}</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span class="font-bold ${colorClass}">${sign} ¥${Math.abs(transaction.amount).toLocaleString()}</span>
+                    <div class="flex gap-2">
+                        <button class="text-gray-300 hover:text-indigo-500 transition" title="Editar" onclick="editTransaction(${transaction.id})">
+                            <i class="fas fa-edit text-xs"></i>
+                        </button>
+                        <button class="text-gray-300 hover:text-red-500 transition" title="Excluir" onclick="removeTransaction(${transaction.id})">
+                            <i class="fas fa-trash-alt text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            list.prepend(item);
+        }
+
+        function updateValues() {
+            const amounts = transactions.map(t => t.amount);
+            const total = amounts.reduce((acc, item) => (acc += item), 0);
+            const income = amounts.filter(item => item > 0).reduce((acc, item) => (acc += item), 0);
+            const expense = amounts.filter(item => item < 0).reduce((acc, item) => (acc += item), 0) * -1;
+
+            balance.innerText = `¥ ${total.toLocaleString()}`;
+            money_plus.innerText = `¥ ${income.toLocaleString()}`;
+            money_minus.innerText = `¥ ${expense.toLocaleString()}`;
+        }
+
+        function removeTransaction(id) {
+            transactions = transactions.filter(t => t.id !== id);
+            updateLocalStorage();
+            init();
+        }
+
+        function editTransaction(id) {
+            const transactionToEdit = transactions.find(t => t.id === id);
+            if (transactionToEdit) {
+                // Coloca os valores de volta no formulário
+                text.value = transactionToEdit.text;
+                amount.value = transactionToEdit.amount;
+                // Remove a transação antiga para que o usuário possa "salvar" a nova versão
+                removeTransaction(id);
+                // Foca no campo de texto para facilitar
+                text.focus();
+            }
+        }
+
+        function clearAll() {
+            if(confirm('Limpar todos os registros?')) {
+                transactions = [];
+                updateLocalStorage();
+                init();
+            }
+        }
+
+        function updateLocalStorage() { localStorage.setItem('transactions', JSON.stringify(transactions)); }
+        function init() { list.innerHTML = ''; transactions.forEach(addTransactionDOM); updateValues(); }
+
+        init();
+        form.addEventListener('submit', addTransaction);
+    </script>
+</body>
+</html>
